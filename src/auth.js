@@ -1,7 +1,7 @@
 // 密碼雜湊（scrypt）與登入 session（httpOnly cookie，資料庫只存 token 的 SHA-256）
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
-import { db } from './db.js';
+import { sql } from './db.js';
 
 const scrypt = promisify(crypto.scrypt);
 const OPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
@@ -28,23 +28,25 @@ const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
 export const COOKIE = { user: 'xc_sid', admin: 'xc_admin' };
 export const TTL = { user: 30 * 86400000, admin: 8 * 3600000 };
 
-export function createSession(kind, subjectId) {
+export async function createSession(kind, subjectId) {
   const token = crypto.randomBytes(32).toString('base64url');
   const now = Date.now();
-  db.prepare('INSERT INTO sessions(token_hash,kind,subject_id,expires_at,created_at) VALUES(?,?,?,?,?)').run(sha(token), kind, subjectId, now + TTL[kind], now);
+  await sql`INSERT INTO sessions(token_hash, kind, subject_id, expires_at, created_at) VALUES(${sha(token)}, ${kind}, ${subjectId}, ${now + TTL[kind]}, ${now})`;
   return token;
 }
-export function findSession(kind, token) {
+export async function findSession(kind, token) {
   if (!token) return null;
-  const r = db.prepare('SELECT subject_id, expires_at FROM sessions WHERE token_hash=? AND kind=?').get(sha(token), kind);
+  const [r] = await sql`SELECT subject_id, expires_at FROM sessions WHERE token_hash = ${sha(token)} AND kind = ${kind}`;
   if (!r || r.expires_at < Date.now()) return null;
   return r.subject_id;
 }
-export function destroySession(token) {
-  if (token) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha(token));
+export async function destroySession(token) {
+  if (token) await sql`DELETE FROM sessions WHERE token_hash = ${sha(token)}`;
 }
-export function purgeSessions() {
-  db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
+export async function purgeExpired() {
+  const now = Date.now();
+  await sql`DELETE FROM sessions WHERE expires_at < ${now}`;
+  await sql`DELETE FROM login_attempts WHERE at < ${now - 3600000}`;
 }
 
 export function parseCookies(req) {
@@ -57,13 +59,10 @@ export function parseCookies(req) {
   return out;
 }
 
-// 登入嘗試次數限制（記憶體內；多台伺服器時請改用 Redis）
-const hits = new Map();
-export function tooMany(key, max = 10, windowMs = 15 * 60000) {
+// 登入／註冊嘗試次數限制（存在資料庫，Vercel 多個執行個體之間也有效）
+export async function tooMany(key, max = 10, windowMs = 15 * 60000) {
   const now = Date.now();
-  let e = hits.get(key);
-  if (!e || e.reset < now) { e = { c: 0, reset: now + windowMs }; hits.set(key, e); }
-  e.c++;
-  return e.c > max;
+  await sql`INSERT INTO login_attempts(key, at) VALUES(${key}, ${now})`;
+  const [{ n }] = await sql`SELECT COUNT(*)::int AS n FROM login_attempts WHERE key = ${key} AND at > ${now - windowMs}`;
+  return n > max;
 }
-setInterval(() => { const n = Date.now(); for (const [k, e] of hits) if (e.reset < n) hits.delete(k); }, 60000).unref();

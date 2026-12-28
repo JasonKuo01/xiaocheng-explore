@@ -3,18 +3,20 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "小城探索：課程、活動與場地預訂平台（會員、審核後台、綠界金流）",
+  "description": "小城探索：課程、活動與場地預訂平台（Vercel + Supabase、會員、審核後台、綠界金流）",
   "engines": {
-    "node": ">=22.13"
+    "node": "22.x"
   },
   "scripts": {
-    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/server.js",
-    "dev": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --watch src/server.js",
-    "create-admin": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/create-admin.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "build": "node scripts/build.js",
+    "create-admin": "node --env-file-if-exists=.env scripts/create-admin.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "express": "^4.22.3",
+    "postgres": "^3.4.12",
     "qrcode-generator": "^1.4.4"
   }
 }

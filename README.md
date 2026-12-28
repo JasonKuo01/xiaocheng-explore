@@ -6,13 +6,50 @@
 - 會員上架，管理員審核
 - 綠界 ECPay 金流
 
-## 快速開始
+## 部署到 Vercel + Supabase
 
-需要 Node.js 22.13 以上版本，不需要另外安裝資料庫。
+### 1. 建立 Supabase 資料庫
+1. 到 https://supabase.com 註冊並按「New project」。
+   - Region 建議選 Northeast Asia（Tokyo），離台灣最近。
+   - 設定一組資料庫密碼並記下來。
+2. 專案建好後，按上方的「Connect」，複製 **Transaction pooler** 的連線字串（port 6543）。
+3. 把連線字串裡的 `[YOUR-PASSWORD]` 換成剛剛的資料庫密碼。
+
+資料表不需要手動建立，網站第一次被打開時會自動建立。
+
+### 2. 部署到 Vercel
+1. 到 https://vercel.com 用 GitHub 帳號登入，按「Add New → Project」，匯入 `xiaocheng-explore`。
+2. Framework Preset 選「Other」，其他建置設定維持預設（`vercel.json` 已經設定好）。
+3. 在「Environment Variables」填入下表，然後按 Deploy。
+
+| 名稱 | 值 | 說明 |
+|---|---|---|
+| `DATABASE_URL` | 第 1 步的連線字串 | 必填 |
+| `ADMIN_EMAIL` | 你的管理員 Email | 第一次啟動時建立管理員 |
+| `ADMIN_PASSWORD` | 至少 10 字元的強密碼 | 同上 |
+| `PAYMENT_PROVIDER` | `mock` 或 `ecpay` | 預覽用 `mock`；要試綠界填 `ecpay` |
+| `ECPAY_ENV` | `stage` | 綠界測試環境 |
+| `ECPAY_MERCHANT_ID` / `ECPAY_HASH_KEY` / `ECPAY_HASH_IV` | 見 `.env.example` | 綠界公開測試帳號 |
+| `SEED_DEMO` | `1` | 放入示範課程與場地；正式上線改 `0` |
+| `ADMIN_PATH` | 例如 `/ops-7f3k` | 選填，自訂後台網址 |
+
+部署完成後，Vercel 會給你一個 `https://xxx.vercel.app` 網址：
+- 會員前台：`https://xxx.vercel.app/`
+- 管理後台：`https://xxx.vercel.app/admin`
+
+### 3. 正式上線前
+- 把 `APP_ENV` 設為 `production`。這樣會禁止模擬付款，`PAYMENT_PROVIDER` 必須是 `ecpay`。
+- 把 `SEED_DEMO` 設為 `0`，並到 Supabase 的 Table Editor 刪除示範資料。
+- 換成你自己的綠界特店資料，並把 `ECPAY_ENV` 設為 `production`。
+- 如果有綁自訂網域，把 `PUBLIC_BASE_URL` 設成那個網域，綠界的付款通知才會送到正確的網址。
+
+## 本機開發
+
+需要 Node.js 22，以及一個 Postgres 資料庫。最簡單的做法是直接用 Supabase 的連線字串；也可以用本機的 Postgres。
 
 ```bash
 npm install
-cp .env.example .env      # 依需求修改設定
+cp .env.example .env      # 填入 DATABASE_URL 等設定
 npm start                 # http://localhost:3000
 npm test                  # 綠界 CheckMacValue 官方測試向量
 ```
@@ -20,9 +57,9 @@ npm test                  # 綠界 CheckMacValue 官方測試向量
 | 入口 | 網址 | 帳號 |
 |---|---|---|
 | 會員前台 | `/` | 自行註冊，或用示範會員 `demo@xiaocheng.test` / `demo1234` |
-| 管理後台 | `/admin`（可用 `ADMIN_PATH` 改成別的路徑） | `.env` 的 `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
+| 管理後台 | `/admin`（可用 `ADMIN_PATH` 改成別的路徑） | 環境變數 `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
 
-新增或重設管理員：`npm run create-admin -- 信箱 密碼 [名稱]`
+新增或重設管理員：`npm run create-admin -- 信箱 密碼 [名稱]`。這個指令會連到 `.env` 裡 `DATABASE_URL` 指定的資料庫。
 
 ## 角色與登入
 
@@ -39,7 +76,7 @@ npm test                  # 綠界 CheckMacValue 官方測試向量
 **安全措施**
 - 密碼以 scrypt 加鹽雜湊後儲存。
 - 登入狀態用 httpOnly cookie 保存，資料庫只存 token 的 SHA-256。
-- 登入嘗試有次數限制。
+- 登入嘗試有次數限制，紀錄存在資料庫，所以 Vercel 上多個執行個體之間也有效。
 - 所有修改資料的 API 都要帶自訂標頭，防止跨站請求（CSRF）。
 - 有 CSP 安全標頭，限制網頁只能把表單送往自己和綠界。
 
@@ -47,7 +84,7 @@ npm test                  # 綠界 CheckMacValue 官方測試向量
 
 `PAYMENT_PROVIDER` 控制使用哪種付款方式：
 
-- **`mock`**：開發用，不經綠界直接標記付款成功。設定 `NODE_ENV=production` 時程式會拒絕啟動，避免正式站被免費下單。
+- **`mock`**：開發和預覽用，不經綠界直接標記付款成功。設定 `APP_ENV=production` 時會禁止模擬付款，避免正式站被免費下單。
 - **`ecpay`**：串接綠界全方位金流（AIO）。
 
 付款流程：
@@ -64,37 +101,38 @@ npm test                  # 綠界 CheckMacValue 官方測試向量
 ### 在測試環境試付款
 
 1. 在 `.env` 設定 `PAYMENT_PROVIDER=ecpay`、`ECPAY_ENV=stage`。`.env.example` 已經填好綠界公開的測試商店資料。
-2. `PUBLIC_BASE_URL` 要填綠界連得到的網址。本機開發可以用 ngrok 或 Cloudflare Tunnel，例如 `PUBLIC_BASE_URL=https://xxxx.ngrok-free.app`。
+2. 部署在 Vercel 上就能直接測試，因為 Vercel 網址是 https，綠界連得到。本機開發則需要 ngrok 或 Cloudflare Tunnel，並把 `PUBLIC_BASE_URL` 設成那個網址。
 3. 在綠界付款頁使用測試信用卡：`4311-9522-2222-2222`，安全碼 `222`，有效期限填任何未來日期，3D 驗證碼依頁面指示輸入。
 
 ### 正式上線前
 
 1. 向綠界申請特店，取得自己的 MerchantID、HashKey、HashIV，填入 `.env`。
-2. 設定 `ECPAY_ENV=production`、`NODE_ENV=production`，並使用 https 網址。
+2. 設定 `ECPAY_ENV=production`、`APP_ENV=production`。
 3. 預設 `ECPAY_CHOOSE_PAYMENT=Credit`（只開信用卡）。如果要開 ATM 或超商代碼（改成 `ALL`），使用者可能幾天後才付款，需要另外處理名額保留。
 
 ## 資料庫存在哪裡
 
-預設是伺服器上的一個 SQLite 檔案：`data/xiaocheng.db`，可用 `DB_PATH` 指定其他位置。
-- 使用 Node.js 內建的 `node:sqlite`，不需要另外安裝或架設資料庫伺服器。
-- 會員、管理員、登入狀態、商品、訂單和探索值紀錄都在這一個檔案裡。
-- 上傳的封面圖目前也直接存在資料庫裡。
-
-部署時要注意：
-- **資料庫檔案必須放在持久化磁碟上**。Render、Railway、Fly.io 等平台要掛 Volume，並把 `DB_PATH` 指到 Volume 裡；否則每次重新部署資料都會消失。
-- **備份**：定期複製 `data/` 資料夾，或使用 Litestream 這類工具持續備份到雲端儲存。
-- **流量變大或要多台伺服器時**：可以改用代管的 PostgreSQL（例如 Supabase、Neon、Google Cloud SQL），封面圖改存物件儲存（例如 S3 或 Cloudflare R2）。資料表結構可以直接搬過去。
+所有資料都存在 **Supabase 的 PostgreSQL 資料庫**，包括會員、管理員、登入狀態、商品、訂單、探索值紀錄和登入次數限制。Vercel 只負責執行程式，本身不保存任何資料。
+- 在 Supabase 後台的 Table Editor 可以直接查看和修改資料。
+- Supabase 的 Pro 方案有每日自動備份；免費方案請定期用 Database → Backups，或 `pg_dump` 自行備份。
+- 所有資料表都開啟了 Row Level Security，而且沒有設定任何存取規則。所以外部無法透過 Supabase 的 Data API 讀取這些資料，只有本網站的伺服器能存取。
+- 上傳的封面圖目前直接存在資料庫裡。圖片變多之後，建議改存 Supabase Storage。
 
 ## 專案結構
 
 ```
-src/server.js        API、付款通知、靜態檔案
-src/db.js            資料表結構與示範資料
+src/app.js           API、付款通知（Express）
+src/server.js        本機啟動
+api/index.js         Vercel 進入點
+vercel.json          Vercel 設定
+src/db.js            Supabase 連線、資料表結構與示範資料
 src/auth.js          密碼雜湊、登入 session、登入次數限制
 src/ecpay.js         綠界 CheckMacValue 與付款表單
 src/shared/rules.js  等級／折扣規則（前後端共用）
-public/              會員前台（index.html）與管理後台（admin.html）
+public/              會員前台
+src/views/admin.html 管理後台頁面（只從 ADMIN_PATH 提供）
 scripts/             建立管理員指令
 test/                綠界官方測試向量
 prototype/           先前的單檔原型（僅供參考）
+scripts/build.js     Vercel 建置時複製前端共用檔案
 ```
