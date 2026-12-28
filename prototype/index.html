@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小城探索</title>
+<meta name="claude:search" content="行動優先的在地探索 Mini App，可瀏覽並購買實體課程、主題活動與空間場地，依會員探索值等級即時計算折上折價格並產生 QR Code 票券。會員可上架課程或場地，切換管理員視角審核通過或退回。暖橘、墨綠與米白配色，類似在地生活風格的票券與場地預訂平台。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--o:#E07A5F;--od:#c9603f;--i:#3D405B;--c:#F4F1DE;--sand:#F2CC8F;--sage:#81B29A;
+--bg:light-dark(#F4F1DE,#1d1f30);--card:light-dark(#fffdf7,#292c43);--ink:light-dark(#3D405B,#F4F1DE);--mute:light-dark(#76788c,#a9abc0);--line:light-dark(#e5dfc6,#3a3d58);--soft:light-dark(#efe9d2,#23263a);--acc:light-dark(#c9603f,#ef9479)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:light-dark(#e9e4cc,#14151f);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;background:var(--bg);position:relative;padding-bottom:84px;box-shadow:0 0 40px rgb(0 0 0/.08)}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:20px;font-weight:900;letter-spacing:.02em;flex:1;display:flex;align-items:center;gap:8px}
+header.adm{background:var(--i);color:var(--c);border-color:transparent}
+.chip-lv{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 10px 4px 4px;font-size:13px;font-weight:700}
+.dot{width:26px;height:26px;border-radius:50%;background:var(--o);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:900}
+main{padding:16px}
+h2{font-size:22px;line-height:1.2;margin:4px 0 12px;font-weight:900}
+h3{font-size:17px;margin:20px 0 10px;font-weight:700}
+.muted{color:var(--mute)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+/* level card */
+.lvcard{background:var(--i);color:var(--c);border-radius:22px;padding:18px;position:relative;overflow:hidden}
+.lvcard svg.bgm{position:absolute;right:-20px;bottom:-30px;width:190px;opacity:.16}
+.lvtop{display:flex;gap:14px;align-items:center;position:relative}
+.badge{width:62px;height:62px;border-radius:50%;background:var(--o);display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 4px rgb(255 255 255/.25)}
+.badge svg{width:34px;height:34px}
+.lvname{font-size:24px;font-weight:900;line-height:1.1}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:var(--o);color:#fff}
+.pill.ghost{background:rgb(255 255 255/.14);color:inherit}
+.bar{height:10px;border-radius:99px;background:rgb(255 255 255/.18);overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sand),var(--o));border-radius:99px;transition:width .6s}
+.lvhint{font-size:13px;opacity:.9;position:relative}
+.lvhint b{color:var(--sand)}
+/* tabs */
+.seg{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
+.seg button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 16px;min-height:40px;font-size:15px;font-weight:500}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+/* product */
+.list{display:grid;gap:14px;margin-top:12px}
+.prod{display:block;width:100%;text-align:start;padding:0;border:1px solid var(--line);background:var(--card);border-radius:18px;overflow:hidden}
+.cover{aspect-ratio:16/8;position:relative;background:var(--soft)}
+.cover svg,.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cover .tag{position:absolute;left:10px;top:10px;background:rgb(29 31 48/.78);color:#F4F1DE;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.pbody{padding:12px 14px 14px}
+.ptitle{font-size:17px;font-weight:700;line-height:1.35;margin:0 0 4px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.meta span{display:inline-flex;align-items:center;gap:4px}
+.meta svg{width:14px;height:14px}
+.prices{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.p-o{font-size:13px;color:var(--mute);text-decoration:line-through}
+.p-p{font-size:13px;color:var(--mute)}
+.p-m{font-size:24px;font-weight:900;color:var(--acc);line-height:1.1;text-align:end}
+.p-m small{font-size:13px;font-weight:500}
+.ptier{font-size:12px;font-weight:700;color:var(--acc);text-align:end}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tags span{font-size:12px;padding:2px 9px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}
+/* nav */
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;padding:6px 0;min-height:52px;color:var(--mute);border-radius:12px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--acc);font-weight:700}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 20px;border-radius:14px;border:0;background:var(--o);color:#fff;font-weight:700;font-size:16px}
+.btn:active{transform:scale(.98)}
+.btn.block{width:100%}
+.btn.dark{background:var(--ink);color:var(--bg)}
+.btn.line{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px;border-radius:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center}
+.row>.grow{flex:1}
+/* sheet */
+.ov{position:fixed;inset:0;z-index:50;background:rgb(20 21 31/.5);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.ov.show{opacity:1;pointer-events:auto}
+.sheet{width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;transform:translateY(30px);transition:transform .25s;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.ov.show .sheet{transform:none}
+.shead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:12px 12px 12px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
+.shead b{flex:1;font-size:17px}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);font-size:22px;line-height:1}
+.sbody{padding:16px 18px}
+.sfoot{position:sticky;bottom:0;padding:12px 18px;background:var(--bg);border-top:1px solid var(--line)}
+.lbl{font-size:14px;font-weight:700;margin:16px 0 8px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;min-height:44px;font-size:14px;line-height:1.25;text-align:center}
+.chips button small{display:block;font-size:12px;color:var(--mute)}
+.chips button.on{border-color:var(--o);background:color-mix(in srgb,var(--o) 14%,var(--card));font-weight:700}
+.chips button:disabled{opacity:.4;text-decoration:line-through}
+.step{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.step button{width:44px;height:44px;border:0;background:var(--card);font-size:20px}
+.step b{min-width:44px;text-align:center}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.sum .r{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:15px}
+.sum .r.t{border-top:1px dashed var(--line);margin-top:6px;padding-top:10px;font-weight:900;font-size:18px}
+.sum .r.t span:last-child{color:var(--acc);font-size:24px}
+.disc{color:var(--acc)}
+.note{font-size:13px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--sand) 35%,var(--card));margin-top:10px}
+input[type=text],input[type=number],textarea,select{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);min-height:48px}
+textarea{min-height:90px;resize:vertical}
+.err{color:#c0392b;font-size:13px;margin-top:6px}
+:root[data-theme=dark] .err{color:#ff8a7a}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.covers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.covers button{padding:0;border:2.5px solid transparent;border-radius:12px;overflow:hidden;aspect-ratio:16/10;position:relative;background:var(--soft)}
+.covers button.on{border-color:var(--o)}
+.covers svg,.covers img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.upl{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mute);flex-direction:column}
+/* tickets */
+.tk{display:grid;grid-template-columns:minmax(0,1fr) auto;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;width:100%;text-align:start;padding:0}
+.tk .l{padding:14px}
+.tk .r{border-inline-start:2px dashed var(--line);padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:104px;background:var(--soft)}
+.tk .code{font-weight:900;font-size:14px;letter-spacing:.04em}
+.st{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;display:inline-block}
+.st.ok{background:var(--o);color:#fff}
+.st.used{background:var(--line);color:var(--mute)}
+.st.pend{background:var(--sand);color:#3D405B}
+.st.live{background:var(--sage);color:#1d2a22}
+.st.rej{background:#f3c2b4;color:#7a2a17}
+.qr{background:#fff;padding:12px;border-radius:16px;width:220px;margin:6px auto;display:grid;place-items:center}
+.qr svg,.qr img{width:196px;height:196px;display:block}
+.log{display:grid;gap:0}
+.log div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.log b{color:var(--acc);white-space:nowrap}
+/* center */
+.tierrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.tierrow:last-child{border:0}
+.tierrow.cur{background:color-mix(in srgb,var(--o) 12%,var(--card))}
+.tierrow .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
+.tierrow.cur .ic{background:var(--o);color:#fff}
+.tierrow .ic svg{width:22px;height:22px}
+.tierrow strong{font-size:20px;font-weight:900;color:var(--acc)}
+.mine{padding:14px;display:grid;gap:8px}
+.mine .hd{display:flex;gap:12px;align-items:flex-start}
+.thumb{width:76px;aspect-ratio:16/10;border-radius:10px;overflow:hidden;position:relative;flex:none;background:var(--soft)}
+.thumb svg,.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.reason{font-size:14px;background:color-mix(in srgb,#f3c2b4 45%,var(--card));border-radius:12px;padding:10px 12px}
+.roster{font-size:14px;border-top:1px dashed var(--line);padding-top:8px}
+.roster div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0}
+.roster .btn{flex:none;white-space:nowrap}
+.switch{display:flex;align-items:center;gap:12px;padding:14px;width:100%;border:0;background:none;text-align:start}
+.tg{width:52px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgb(0 0 0/.2)}
+.tg.on{background:var(--o)}.tg.on::after{transform:translateX(22px)}
+.fab{width:100%;min-height:58px;font-size:18px;border-radius:18px;margin:16px 0 4px}
+.empty{text-align:center;padding:30px 16px;color:var(--mute);font-size:14px}
+/* toast & level up */
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:var(--i);color:var(--c);padding:10px 18px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;transition:.25s;z-index:80;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.lvup{text-align:center;padding:26px 18px 6px}
+.lvup .badge{width:96px;height:96px;margin:0 auto 12px}
+.lvup .badge svg{width:52px;height:52px}
+.lvup h2{font-size:30px;margin:6px 0}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.7}}
+.admbar{display:flex;gap:8px;margin-bottom:12px}
+.kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 10px;font-size:14px;margin-top:8px}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.welcome{min-height:100dvh;display:flex;flex-direction:column}
+.welcome .hero{flex:1;min-height:300px;position:relative}
+.welcome .hero svg{position:absolute;inset:0;width:100%;height:100%}
+.welcome .box{padding:22px 20px 32px}
+.welcome h2{font-size:40px;line-height:1.05;margin:0 0 6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app"><main><p>小城探索載入中…</p></main></div>
+<div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const KEY='xiaocheng-explore-v1', ME='u_me';
+const TIERS=[{n:'冒險者',min:0,d:.95,dz:'95 折',lv:'Lv.1–10',r:'0–999 點'},{n:'探索者',min:1000,d:.9,dz:'9 折',lv:'Lv.11–20',r:'1,000–2,999 點'},{n:'探險家',min:3000,d:.85,dz:'85 折',lv:'Lv.21–30',r:'3,000 點以上'}];
+const CAT={course:'實體課程',event:'主題活動',venue:'空間場地'};
+const WD=['日','一','二','三','四','五','六'];
+const EQUIP=['投影機','白板','吧台','音響','麥克風','Wi-Fi','冷氣','烤箱','冰箱','折疊桌椅','戶外燈串','鋼琴'];
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'NT$'+Math.round(n).toLocaleString('zh-TW');
+const num=n=>Math.round(n).toLocaleString('zh-TW');
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(n,b=new Date())=>{const d=new Date(b.getFullYear(),b.getMonth(),b.getDate());d.setDate(d.getDate()+n);return d};
+const today=()=>ds(new Date());
+const dlabel=s=>{const d=pd(s);return (d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'};
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const code=()=>'XC-'+Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+const stamp=()=>{const d=new Date();return ds(d)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+
+const lvStart=l=>l<=10?(l-1)*100:l<=20?1000+(l-11)*200:3000+(l-21)*400;
+function lvInfo(p){
+  const lv=p<1000?1+Math.floor(p/100):p<3000?11+Math.floor((p-1000)/200):Math.min(30,21+Math.floor((p-3000)/400));
+  const t=lv<=10?0:lv<=20?1:2, s=lvStart(lv), nx=lv<30?lvStart(lv+1):null;
+  return{lv,t,tier:TIERS[t],toNext:nx==null?0:nx-p,pct:nx==null?100:Math.round((p-s)/(nx-s)*100),toTier:t<2?TIERS[t+1].min-p:0,nextTier:TIERS[t+1]||null};
+}
+const myLv=()=>lvInfo(S.points);
+const prices=it=>{const d=myLv().tier.d;return{o:it.price,p:it.promo,m:Math.round(it.promo*d)}};
+
+/* ---------- icons & covers ---------- */
+const IC={
+ pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+ ppl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg>',
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4-6.5 8-6.5s7 2.1 8 6.5"/></svg>',
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+ door:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21h16M6 21V4h12v17"/><circle cx="14.5" cy="12.5" r="1" fill="currentColor"/></svg>',
+ ticket:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>',
+ city:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V10l5-3v14M10 21V4l9 4v13M13 11h3M13 15h3"/></svg>',
+ shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>'
+};
+const TIC=[
+ '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="#fff"/></svg>',
+ '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg>',
+ '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="m2 20 7-12 4 6 3-4 6 10z"/><path d="M9 8V3l4 1.5L9 6"/></svg>'];
+const COV={
+ pottery:`<rect width="320" height="160" fill="#F2CC8F"/><circle cx="252" cy="48" r="34" fill="#E07A5F" opacity=".35"/><rect y="124" width="320" height="36" fill="#3D405B"/><path d="M118 124c-26-16-28-52-6-66h44c22 14 20 50-6 66z" fill="#E07A5F"/><path d="M112 58h44" stroke="#3D405B" stroke-width="5" stroke-linecap="round"/><path d="M186 124v-34h34v34z" fill="#F4F1DE"/><path d="M220 98c14 0 14 18 0 18" fill="none" stroke="#F4F1DE" stroke-width="6"/><path d="M126 86c10 6 26 6 36 0" stroke="#F4F1DE" stroke-width="4" fill="none" opacity=".7"/>`,
+ coffee:`<rect width="320" height="160" fill="#3D405B"/><circle cx="60" cy="40" r="60" fill="#E07A5F" opacity=".25"/><rect y="128" width="320" height="32" fill="#2a2c40"/><path d="M128 76h68l-6 52h-56z" fill="#F4F1DE"/><path d="M196 86c20 0 20 26-2 26" fill="none" stroke="#F4F1DE" stroke-width="7"/><path d="M146 66c-8-10 8-16 0-28M166 66c-8-10 8-16 0-28M184 66c-6-8 6-12 0-22" stroke="#F2CC8F" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="132" y="92" width="58" height="10" fill="#E07A5F"/>`,
+ night:`<rect width="320" height="160" fill="#262840"/><circle cx="256" cy="38" r="18" fill="#F2CC8F"/><g fill="#F4F1DE" opacity=".8"><circle cx="40" cy="26" r="1.6"/><circle cx="90" cy="50" r="1.2"/><circle cx="150" cy="22" r="1.6"/><circle cx="200" cy="60" r="1.2"/><circle cx="296" cy="80" r="1.4"/></g><path d="M0 160V96h40V72h34v24h26V60h40v100zM190 160V84h30V64h44v30h30v66z" fill="#3D405B"/><g fill="#F2CC8F"><rect x="50" y="82" width="8" height="8"/><rect x="112" y="72" width="8" height="8"/><rect x="232" y="76" width="8" height="8"/><rect x="250" y="100" width="8" height="8"/></g><path d="M166 160V70" stroke="#F4F1DE" stroke-width="4"/><circle cx="166" cy="66" r="9" fill="#E07A5F"/><path d="M166 66 120 160h92z" fill="#E07A5F" opacity=".18"/>`,
+ plant:`<rect width="320" height="160" fill="#F4E3C3"/><rect y="126" width="320" height="34" fill="#E8D3A6"/><ellipse cx="148" cy="70" rx="14" ry="34" transform="rotate(-30 148 70)" fill="#81B29A"/><ellipse cx="176" cy="66" rx="13" ry="36" transform="rotate(25 176 66)" fill="#6b9c84"/><ellipse cx="162" cy="58" rx="11" ry="36" fill="#81B29A"/><path d="M134 92h56l-8 44h-40z" fill="#E07A5F"/><rect x="130" y="88" width="64" height="10" rx="3" fill="#c9603f"/><circle cx="240" cy="110" r="16" fill="#3D405B"/><ellipse cx="240" cy="92" rx="8" ry="16" fill="#81B29A"/>`,
+ window:`<rect width="320" height="160" fill="#EADFC3"/><rect x="40" y="18" width="120" height="96" rx="4" fill="#F4F1DE" stroke="#3D405B" stroke-width="7"/><path d="M100 18v96M40 66h120" stroke="#3D405B" stroke-width="6"/><circle cx="70" cy="44" r="12" fill="#F2CC8F"/><rect x="186" y="34" width="96" height="60" rx="4" fill="#fff" stroke="#3D405B" stroke-width="5"/><path d="M200 52h50M200 66h66M200 80h34" stroke="#E07A5F" stroke-width="5" stroke-linecap="round"/><rect x="20" y="124" width="280" height="10" fill="#3D405B"/><path d="M40 134v26M280 134v26" stroke="#3D405B" stroke-width="8"/>`,
+ kitchen:`<rect width="320" height="160" fill="#E07A5F"/><path d="M90 0v34M160 0v40M230 0v34" stroke="#3D405B" stroke-width="3"/><path d="M76 46a14 12 0 0 1 28 0zM146 52a14 12 0 0 1 28 0zM216 46a14 12 0 0 1 28 0z" fill="#F2CC8F"/><rect x="30" y="96" width="260" height="18" rx="3" fill="#3D405B"/><rect x="40" y="114" width="240" height="46" fill="#2f3248"/><path d="M90 160v-20h30v20M200 160v-20h30v20" fill="none" stroke="#F4F1DE" stroke-width="4"/><path d="M120 96V78h12v18M140 96V70h8v26M190 96V84h22v12" fill="#F4F1DE"/>`,
+ roof:`<rect width="320" height="160" fill="#F2CC8F"/><circle cx="70" cy="66" r="30" fill="#E07A5F"/><rect y="96" width="320" height="64" fill="#3D405B"/><path d="M0 40C80 70 240 70 320 40" stroke="#3D405B" stroke-width="2" fill="none"/><g fill="#F4F1DE"><circle cx="40" cy="51" r="4"/><circle cx="90" cy="60" r="4"/><circle cx="140" cy="63" r="4"/><circle cx="190" cy="63" r="4"/><circle cx="240" cy="59" r="4"/><circle cx="286" cy="50" r="4"/></g><path d="M0 96h320M20 96v-26M60 96v-26M100 96v-26M140 96v-26M180 96v-26M220 96v-26M260 96v-26M300 96v-26M0 70h320" stroke="#3D405B" stroke-width="4"/><rect x="200" y="112" width="70" height="8" fill="#F4F1DE"/><path d="M210 120v24M260 120v24" stroke="#F4F1DE" stroke-width="5"/>`,
+ dye:`<rect width="320" height="160" fill="#F4F1DE"/><path d="M0 22c80 10 240 10 320 0" stroke="#3D405B" stroke-width="3" fill="none"/><rect x="50" y="28" width="88" height="96" fill="#5b6aa8"/><circle cx="80" cy="64" r="16" fill="#F4F1DE" opacity=".6"/><circle cx="110" cy="96" r="12" fill="#F4F1DE" opacity=".5"/><rect x="172" y="28" width="88" height="96" fill="#E07A5F"/><path d="M172 60h88M172 84h88" stroke="#F2CC8F" stroke-width="8"/><rect x="88" y="20" width="8" height="16" fill="#3D405B"/><rect x="210" y="20" width="8" height="16" fill="#3D405B"/><rect y="138" width="320" height="22" fill="#E8D3A6"/>`
+};
+const coverSVG=k=>`<svg viewBox="0 0 320 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${COV[k]||COV.window}</svg>`;
+const cov=c=>c&&c.startsWith('data:')?`<img src="${esc(c)}" alt="">`:coverSVG((c||'').replace('svg:',''));
+
+/* ---------- state ---------- */
+let S, tab='home', homeCat='all', tkTab='course', admTab='pending', sel=null, draft=null, rej=null;
+function nextDates(it,n=14){const out=[];for(let i=1;out.length<n&&i<=60;i++){const d=addDays(i);if(it.days.includes(d.getDay()))out.push(ds(d))}return out}
+function seed(){
+  const items=[
+   {id:'c1',cat:'course',title:'手捏陶杯入門｜做一只自己的早餐杯',cover:'svg:pottery',loc:'河岸老街 12 號・土窯工作室',cap:8,price:1200,promo:980,days:[6,0],times:['10:00–12:30','14:00–16:30'],owner:'u_tao',status:'live',desc:'從揉土、捏塑到修坯，老師一步步帶你完成一只專屬早餐杯。課後由工作室代為上釉燒製，約三週後通知取件。適合完全沒有經驗的新手。'},
+   {id:'c2',cat:'course',title:'手沖咖啡風味課：從豆子認識產地',cover:'svg:coffee',loc:'老街咖啡・二樓吧台',cap:6,price:900,promo:750,days:[3,5,6],times:['19:00–21:00'],owner:'u_cafe',status:'live',desc:'杯測三款不同產區的咖啡豆，學會調整研磨度、水溫與注水節奏。附一包 100g 自選咖啡豆帶回家。'},
+   {id:'c3',cat:'event',title:'老街夜拍散步：用手機拍出小城的光',cover:'svg:night',loc:'集合點：舊火車站前廣場',cap:15,price:600,promo:480,days:[5,6],times:['18:30–21:00'],owner:'u_miko',status:'live',desc:'跟著攝影師走進巷弄，練習夜景構圖與光影捕捉。全程約 2.5 公里，結束後在茶屋分享作品。'},
+   {id:'c4',cat:'event',title:'週末植栽換盆小聚',cover:'svg:plant',loc:'溪畔社區花園',cap:12,price:500,promo:420,days:[0],times:['09:30–11:30'],owner:ME,status:'live',desc:'帶著家裡長太大的植物一起來換盆！現場提供培養土、陶盆與小點心，認識同樣愛種花草的鄰居。'},
+   {id:'v1',cat:'venue',title:'河岸木窗教室',cover:'svg:window',loc:'河岸老街 8 號 2F',cap:20,price:380,promo:320,unit:'hour',days:[1,2,3,4,5,6,0],times:['09:00','10:00','11:00','13:00','14:00','15:00','16:00','19:00','20:00'],equip:['投影機','白板','冷氣','Wi-Fi'],owner:'u_lin',status:'live',desc:'整面木窗採光，適合講座、讀書會與小型工作坊。附 20 張可移動桌椅。'},
+   {id:'v2',cat:'venue',title:'巷弄吧台廚房',cover:'svg:kitchen',loc:'青石巷 3 號 1F',cap:12,price:2400,promo:1980,unit:'slot',days:[2,3,4,5,6,0],times:['10:00–13:00','14:00–17:00','18:00–21:00'],equip:['吧台','烤箱','冰箱','Wi-Fi'],owner:'u_cafe',status:'live',desc:'開放式中島吧台與專業烤箱，適合料理課、品酒會、私廚聚餐。提供基本餐具與調味料。'},
+   {id:'v3',cat:'venue',title:'屋頂綠光露台',cover:'svg:roof',loc:'中央市場頂樓',cap:30,price:3200,promo:2700,unit:'slot',days:[5,6,0],times:['15:00–18:00','18:30–21:30'],equip:['音響','戶外燈串','折疊桌椅','麥克風'],owner:'u_chen',status:'live',desc:'俯瞰整座小城的屋頂露台，夕陽時段最受歡迎。適合市集、小型音樂會與生日派對。'},
+   {id:'p1',cat:'course',title:'植物染手帕工作坊',cover:'svg:dye',loc:'溪畔社區花園・溫室',cap:10,price:850,promo:720,days:[6],times:['14:00–16:30'],owner:ME,status:'pending',desc:'用洋蔥皮與薑黃煮出自然色彩，完成兩條綁染手帕。',submittedAt:stamp()}
+  ];
+  const nd=id=>nextDates(items.find(x=>x.id===id),2)[0];
+  const past=n=>ds(addDays(-n));
+  const bookings=[
+   {id:'b1',code:'XC-H7K2QM',itemId:'c4',buyer:'u_lin',date:nd('c4'),slots:['09:30–11:30'],qty:2,total:798,status:'待使用',at:past(3)+' 10:12'},
+   {id:'b2',code:'XC-P9D4WT',itemId:'c4',buyer:'u_chen',date:nd('c4'),slots:['09:30–11:30'],qty:1,total:378,status:'待使用',at:past(1)+' 21:40'},
+   {id:'b3',code:'XC-R3N8XA',itemId:'c2',buyer:ME,date:nd('c2'),slots:['19:00–21:00'],qty:1,total:713,status:'待使用',at:past(2)+' 12:05',points:71},
+   {id:'b4',code:'XC-M5T7BE',itemId:'c3',buyer:ME,date:past(9),slots:['18:30–21:00'],qty:2,total:912,status:'已核銷',at:past(16)+' 20:33',points:91},
+   {id:'b5',code:'XC-V2C6LF',itemId:'v1',buyer:ME,date:past(14),slots:['13:00','14:00','15:00'],qty:3,total:912,status:'已核銷',at:past(20)+' 09:18',points:91},
+   {id:'b6',code:'XC-Z8Q3GU',itemId:'v3',buyer:ME,date:past(25),slots:['15:00–18:00'],qty:1,total:2565,status:'已核銷',at:past(30)+' 15:47',points:256}
+  ];
+  const log=[
+   {at:past(40)+' 11:00',d:100,t:'加入小城・新手見面禮'},
+   {at:past(30)+' 15:47',d:256,t:'屋頂綠光露台 租借 1 時段・消費 NT$2,565'},
+   {at:past(20)+' 09:18',d:91,t:'河岸木窗教室 租借 3 小時・消費 NT$912'},
+   {at:past(18)+' 10:00',d:311,t:'小城開幕月・探索值加碼回饋'},
+   {at:past(16)+' 20:33',d:91,t:'老街夜拍散步 ×2・消費 NT$912'},
+   {at:past(2)+' 12:05',d:71,t:'手沖咖啡風味課 ×1・消費 NT$713'}
+  ];
+  return{v:1,logged:false,admin:false,points:log.reduce((a,b)=>a+b.d,0),users:{u_me:'阿禾',u_tao:'陶子老師',u_cafe:'老街咖啡',u_miko:'米可',u_lin:'林小晴',u_chen:'陳大文'},items,bookings,log:log.reverse()};
+}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('瀏覽器儲存空間不足，資料僅保留至關閉頁面')}}
+S=load();
+
+/* ---------- ui primitives ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2400)}
+let sheetFn=null;
+function openSheet(fn){sheetFn=fn;renderSheet();$('#ov').classList.add('show');document.body.style.overflow='hidden'}
+function renderSheet(){if(!sheetFn)return;const sh=$('#sheet'),y=sh.scrollTop;sh.innerHTML=sheetFn();sh.scrollTop=y}
+function closeSheet(){$('#ov').classList.remove('show');sheetFn=null;document.body.style.overflow=''}
+const head=t=>`<div class="shead"><b>${t}</b><button class="x" data-a="close" aria-label="關閉">×</button></div>`;
+function confetti(){const c=document.createElement('div');c.className='confetti';const cols=['#E07A5F','#F2CC8F','#81B29A','#3D405B','#F4F1DE'];c.innerHTML=Array.from({length:60},(_,i)=>`<i style="left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${Math.random()*.6}s;animation-duration:${1.4+Math.random()}s"></i>`).join('');document.body.appendChild(c);setTimeout(()=>c.remove(),3000)}
+
+/* ---------- pieces ---------- */
+function lvCard(){
+  const L=myLv();
+  const hint=L.lv>=30?'已達最高等級 Lv.30，享有全站最優惠價格':
+   `距 Lv.${L.lv+1} 還差 <b>${num(L.toNext)}</b> 點`+(L.nextTier?`・距「${L.nextTier.n}」（${L.nextTier.dz}）還差 <b>${num(L.toTier)}</b> 點`:'');
+  return `<section class="lvcard" aria-label="會員等級">
+   <svg class="bgm" viewBox="0 0 24 24" fill="none" stroke="#F4F1DE" stroke-width="1.2"><circle cx="12" cy="12" r="10"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/></svg>
+   <div class="lvtop"><div class="badge">${TIC[L.t]}</div>
+    <div class="grow" style="flex:1"><div class="small" style="opacity:.8">${esc(S.users[ME])} 的探索等級</div>
+     <div class="lvname">${L.tier.n} Lv.${L.lv}</div>
+     <div style="margin-top:4px"><span class="pill">等級折上折 ${L.tier.dz}</span> <span class="pill ghost">${num(S.points)} 點</span></div></div></div>
+   <div class="bar" role="progressbar" aria-valuenow="${L.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${L.pct}%"></i></div>
+   <div class="lvhint">${hint}</div></section>`;
+}
+function priceBlock(it,unit){
+  const P=prices(it),L=myLv(),u=unit?`<small> /${unit}</small>`:'';
+  return `<div class="prices"><div><div class="p-o">原價 ${money(P.o)}</div><div class="p-p">平台優惠價 ${money(P.p)}</div></div>
+   <div><div class="ptier">${L.tier.n}專屬 ${L.tier.dz}</div><div class="p-m">${money(P.m)}${u}</div></div></div>`;
+}
+const unitName=it=>it.cat==='venue'?(it.unit==='hour'?'小時':'時段'):'人';
+function prodCard(it){
+  const isV=it.cat==='venue';
+  return `<button class="prod" data-a="detail" data-v="${it.id}">
+   <div class="cover">${cov(it.cover)}<span class="tag">${CAT[it.cat]}</span></div>
+   <div class="pbody"><h4 class="ptitle">${esc(it.title)}</h4>
+    <div class="meta"><span>${IC.pin}${esc(it.loc)}</span><span>${IC.ppl}${isV?'可容納':'上限'} ${it.cap} 人</span>${isV?'':`<span>${IC.user}${esc(S.users[it.owner]||'會員')}</span>`}</div>
+    ${isV?`<div class="tags">${(it.equip||[]).map(e=>`<span>${esc(e)}</span>`).join('')}</div>`:''}
+    ${priceBlock(it,isV?unitName(it):'')}</div></button>`;
+}
+const live=()=>S.items.filter(i=>i.status==='live');
+
+/* ---------- views ---------- */
+function vHome(){
+  const cats=[['all','全部'],['course','實體課程'],['event','主題活動'],['venue','空間場地']];
+  const list=live().filter(i=>homeCat==='all'||i.cat===homeCat);
+  return lvCard()+`<div class="seg" role="tablist">${cats.map(([k,n])=>`<button class="${homeCat===k?'on':''}" data-a="cat" data-v="${k}" role="tab" aria-selected="${homeCat===k}">${n}</button>`).join('')}</div>
+   <div class="list">${list.map(prodCard).join('')||'<div class="empty">這個分類目前還沒有上架項目</div>'}</div>`;
+}
+function vVenues(){
+  const L=myLv(),list=live().filter(i=>i.cat==='venue');
+  return `<h2>場地空間</h2><p class="muted small" style="margin-top:-6px">教室、廚房、露台，按小時或時段租借。你目前享「${L.tier.n}」${L.tier.dz}租金。</p>
+   <div class="list">${list.map(prodCard).join('')||'<div class="empty">目前沒有可租借的場地</div>'}</div>`;
+}
+function myBookings(){return S.bookings.filter(b=>b.buyer===ME).sort((a,b)=>b.at.localeCompare(a.at))}
+function tkCard(b){
+  const it=S.items.find(i=>i.id===b.itemId)||{title:'已下架項目',cat:'course'};
+  const used=b.status==='已核銷';
+  return `<button class="tk" data-a="ticket" data-v="${b.id}"><div class="l">
+   <div class="small muted">${CAT[it.cat]}${it.cat==='venue'?'租借憑證':'報名憑證'}</div>
+   <div class="ptitle" style="margin:2px 0 6px">${esc(it.title)}</div>
+   <div class="meta"><span>${dlabel(b.date)}</span><span>${esc(b.slots.length>2?b.slots[0]+' 起 '+b.slots.length+' 小時':b.slots.join('、'))}</span><span>${it.cat==='venue'?b.qty+' '+unitName(it):b.qty+' 人'}</span></div></div>
+   <div class="r"><span class="st ${used?'used':'ok'}">${esc(b.status)}</span><span class="code">${esc(b.code)}</span><span class="small muted">點我看 QR</span></div></button>`;
+}
+function vTickets(){
+  const all=myBookings(),isV=b=>(S.items.find(i=>i.id===b.itemId)||{}).cat==='venue';
+  const tabs=[['course','課程活動'],['venue','場地租借'],['log','探索值紀錄']];
+  let body;
+  if(tkTab==='log')body=`<div class="card" style="padding:4px 14px"><div class="log">${S.log.map(l=>`<div><span><span>${esc(l.t)}</span><br><span class="small muted">${esc(l.at)}</span></span><b>+${num(l.d)}</b></div>`).join('')}</div></div>
+   <p class="small muted">消費每 NT$10 累積 1 點探索值，目前共 ${num(S.points)} 點。</p>`;
+  else{const l=all.filter(b=>tkTab==='venue'?isV(b):!isV(b));body=`<div class="list">${l.map(tkCard).join('')||'<div class="empty">還沒有票券，去探索首頁逛逛吧</div>'}</div>`}
+  return `<h2>我的票券</h2><div class="seg">${tabs.map(([k,n])=>`<button class="${tkTab===k?'on':''}" data-a="tk" data-v="${k}">${n}</button>`).join('')}</div>${body}`;
+}
+const stBadge=it=>it.status==='pending'?'<span class="st pend">審核中（待退休城邦審核）</span>':it.status==='live'?'<span class="st live">已上架</span>':'<span class="st rej">退回修改</span>';
+function vCenter(){
+  const L=myLv(),mine=S.items.filter(i=>i.owner===ME).sort((a,b)=>(b.submittedAt||'').localeCompare(a.submittedAt||''));
+  return `<h2>小城中心</h2>${lvCard()}
+   <h3>等級折扣權益</h3><div class="card">${TIERS.map((t,i)=>`<div class="tierrow ${i===L.t?'cur':''}"><div class="ic">${TIC[i].replace(/#fff/g,i===L.t?'#fff':'currentColor')}</div>
+    <div><b>${t.n}</b> <span class="small muted">${t.lv}</span><div class="small muted">${t.r}・平台優惠價再享 ${t.dz}${i===L.t?'・<b class="disc">目前等級</b>':''}</div></div><strong>${t.dz}</strong></div>`).join('')}</div>
+   <p class="small muted">消費 NT$10 = 1 點探索值。所有會員皆可同時購買、開課與出租場地。</p>
+   <button class="btn fab" data-a="publish">＋ 我要上架</button>
+   <h3>我的上架管理</h3><div class="list" style="margin-top:0">${mine.map(mineCard).join('')||'<div class="empty">還沒有上架項目，點上方按鈕發布第一個課程或場地</div>'}</div>
+   <h3>測試工具</h3><div class="card">
+    <button class="switch" data-a="admin" role="switch" aria-checked="false"><span class="tg"></span><span style="flex:1"><b>切換為退休城邦管理員視角</b><br><span class="small muted">進入審核後台，測試通過上架／退回修改</span></span></button>
+    <div style="border-top:1px solid var(--line);padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap">
+     <button class="btn line sm" data-a="logout">登出</button><button class="btn line sm" data-a="reset">重置示範資料</button></div></div>`;
+}
+function mineCard(it){
+  const bk=S.bookings.filter(b=>b.itemId===it.id).sort((a,b)=>a.date.localeCompare(b.date));
+  const isV=it.cat==='venue';
+  return `<div class="card mine"><div class="hd"><div class="thumb">${cov(it.cover)}</div><div style="flex:1">
+   <div class="ptitle" style="font-size:15px">${esc(it.title)}</div>
+   <div class="small muted">${CAT[it.cat]}・原價 ${money(it.price)}・優惠 ${money(it.promo)}${isV?' /'+unitName(it):''}</div>
+   <div style="margin-top:4px">${stBadge(it)}</div></div></div>
+   ${it.status==='rejected'?`<div class="reason"><b>退回原因：</b>${esc(it.reason)}</div><button class="btn sm" data-a="edit" data-v="${it.id}">修改並重新送出</button>`:''}
+   ${it.status==='pending'?`<div class="small muted">送出時間 ${esc(it.submittedAt||'')}・審核通過後會自動出現在探索首頁</div>`:''}
+   ${it.status==='live'?`<div class="roster"><b>${isV?'租借名單':'報名名單'}（${bk.length} 筆）</b>${bk.map(b=>`<div><span>${esc(S.users[b.buyer]||'會員')}<br><span class="small muted">${dlabel(b.date)} ${esc(b.slots.length>2?b.slots[0]+' 起':b.slots.join('、'))}・${b.qty}${isV?unitName(it):'人'}・${esc(b.code)}</span></span>${b.status==='已核銷'?'<span class="st used">已核銷</span>':`<button class="btn line sm" data-a="redeem" data-v="${b.id}">核銷</button>`}</div>`).join('')||'<div class="muted">尚無人報名</div>'}</div>`:''}
+  </div>`;
+}
+function vAdmin(){
+  const pend=S.items.filter(i=>i.status==='pending'),done=S.items.filter(i=>i.reviewedAt).sort((a,b)=>b.reviewedAt.localeCompare(a.reviewedAt));
+  const list=admTab==='pending'?pend:done;
+  return `<h2>審核後台</h2><p class="muted small" style="margin-top:-6px">退休城邦審核員，您好。待審核 ${pend.length} 件，通過後即刻上架到探索首頁。</p>
+   <div class="seg"><button class="${admTab==='pending'?'on':''}" data-a="admtab" data-v="pending">待審核（${pend.length}）</button><button class="${admTab==='done'?'on':''}" data-a="admtab" data-v="done">已處理（${done.length}）</button></div>
+   <div class="list">${list.map(admCard).join('')||`<div class="empty">${admTab==='pending'?'目前沒有待審核項目，可切回會員視角上架一筆來測試':'尚無審核紀錄'}</div>`}</div>`;
+}
+function admCard(it){
+  const isV=it.cat==='venue';
+  return `<div class="card"><div class="cover">${cov(it.cover)}<span class="tag">${CAT[it.cat]}</span></div><div class="pbody">
+   <div class="row"><h4 class="ptitle grow">${esc(it.title)}</h4></div>${stBadge(it)}
+   <dl class="kv"><dt>發布會員</dt><dd>${esc(S.users[it.owner]||'會員')}</dd><dt>地點</dt><dd>${esc(it.loc)}</dd><dt>${isV?'容納人數':'人數上限'}</dt><dd>${it.cap} 人</dd>
+    <dt>價格</dt><dd>原價 ${money(it.price)}・平台優惠價 ${money(it.promo)}${isV?' /'+unitName(it):''}</dd>
+    <dt>開放日</dt><dd>每週${it.days.slice().sort().map(d=>WD[d]).join('、')}</dd><dt>時段</dt><dd>${it.times.map(esc).join('、')}</dd>
+    ${isV?`<dt>設備</dt><dd>${(it.equip||[]).map(esc).join('、')||'—'}</dd>`:''}<dt>介紹</dt><dd>${esc(it.desc||'—')}</dd>
+    ${it.submittedAt?`<dt>送審時間</dt><dd>${esc(it.submittedAt)}</dd>`:''}${it.reviewedAt?`<dt>審核時間</dt><dd>${esc(it.reviewedAt)}</dd>`:''}
+    ${it.status==='rejected'?`<dt>退回原因</dt><dd>${esc(it.reason)}</dd>`:''}</dl>
+   ${it.status==='pending'?`<div class="grid2" style="margin-top:14px"><button class="btn line" data-a="reject" data-v="${it.id}">退回修改</button><button class="btn" data-a="approve" data-v="${it.id}">通過上架</button></div>`:''}
+  </div></div>`;
+}
+function vWelcome(){
+  return `<div class="welcome"><div class="hero">${coverSVG('roof')}</div><div class="box">
+   <h2>小城探索</h2><p class="muted">在巷弄裡找一堂課、一場散步、一間能聚會的空間。消費累積探索值，等級越高折扣越多。</p>
+   <label class="lbl" for="nick">暱稱</label><input type="text" id="nick" maxlength="12" value="${esc(S.users[ME])}" autocomplete="nickname">
+   <button class="btn block" style="margin-top:14px" data-a="login">註冊／登入小城</button>
+   <p class="small muted" style="text-align:center">示範版：資料只存在這台裝置的瀏覽器中</p></div></div>`;
+}
+
+/* ---------- main render ---------- */
+function render(){
+  const app=$('#app');
+  if(!S.logged){app.innerHTML=vWelcome();return}
+  const L=myLv(),adm=S.admin;
+  const views={home:vHome,venues:vVenues,tickets:vTickets,center:vCenter};
+  const navs=[['home','探索首頁',IC.home],['venues','場地空間',IC.door],['tickets','我的票券',IC.ticket],['center','小城中心',IC.city]];
+  app.innerHTML=`<header class="${adm?'adm':''}"><h1>${adm?IC.shield.replace('<svg','<svg width="22" height="22"')+'退休城邦審核':'小城探索'}</h1>
+   ${adm?'<button class="btn sm" data-a="admin">返回會員視角</button>':`<button class="chip-lv" data-a="tab" data-v="center" aria-label="會員等級"><span class="dot">${L.lv}</span>${L.tier.n}</button>`}</header>
+   <main>${adm?vAdmin():views[tab]()}</main>
+   ${adm?'':`<nav>${navs.map(([k,n,i])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}" aria-current="${tab===k?'page':'false'}">${i}${n}</button>`).join('')}</nav>`}`;
+}
+
+/* ---------- detail & checkout ---------- */
+function remaining(it,date,time){return it.cap-S.bookings.filter(b=>b.itemId===it.id&&b.date===date&&b.slots[0]===time).reduce((a,b)=>a+b.qty,0)}
+const taken=(it,date,t)=>S.bookings.some(b=>b.itemId===it.id&&b.date===date&&b.slots.includes(t));
+function sDetail(){
+  const it=S.items.find(i=>i.id===sel.id),isV=it.cat==='venue',dates=nextDates(it),L=myLv();
+  if(!sel.date)sel.date=dates[0];
+  const P=prices(it),u=unitName(it);
+  let slotUI;
+  if(isV)slotUI=`<div class="chips">${it.times.map(t=>{const tk=taken(it,sel.date,t);return `<button data-a="vslot" data-v="${esc(t)}" class="${sel.slots.includes(t)?'on':''}" ${tk?'disabled':''}>${esc(t)}<small>${tk?'已租出':'可租借'}</small></button>`}).join('')}</div>
+   <p class="small muted">${it.unit==='hour'?'可複選多個小時':'可複選多個時段'}，每${u} ${money(P.m)}</p>`;
+  else{slotUI=`<div class="chips">${it.times.map(t=>{const r=remaining(it,sel.date,t);return `<button data-a="cslot" data-v="${esc(t)}" class="${sel.slots[0]===t?'on':''}" ${r<=0?'disabled':''}>${esc(t)}<small>${r>0?'剩 '+r+' 位':'已額滿'}</small></button>`}).join('')}</div>`}
+  const max=isV?0:sel.slots[0]?remaining(it,sel.date,sel.slots[0]):1;
+  const qty=isV?sel.slots.length:sel.qty;
+  return head(CAT[it.cat]+'詳情')+`<div class="cover" style="aspect-ratio:16/8">${cov(it.cover)}</div><div class="sbody">
+   <h2 style="margin-top:0">${esc(it.title)}</h2>
+   <div class="meta"><span>${IC.pin}${esc(it.loc)}</span><span>${IC.ppl}${isV?'可容納':'人數上限'} ${it.cap} 人</span><span>${IC.user}${esc(S.users[it.owner]||'會員')}${isV?' 出租':' 開設'}</span></div>
+   ${isV?`<div class="tags">${(it.equip||[]).map(e=>`<span>${esc(e)}</span>`).join('')}</div>`:''}
+   <p>${esc(it.desc)}</p>
+   <div class="sum"><div class="r"><span class="muted">原價</span><span class="p-o" style="font-size:15px">${money(P.o)} /${u}</span></div>
+    <div class="r"><span class="muted">平台優惠價</span><span>${money(P.p)} /${u}</span></div>
+    <div class="r t"><span>${L.tier.n}專屬 ${L.tier.dz}</span><span>${money(P.m)}</span></div></div>
+   <label class="lbl">選擇日期</label><div class="chips">${dates.slice(0,10).map(d=>`<button data-a="date" data-v="${d}" class="${sel.date===d?'on':''}">${dlabel(d)}</button>`).join('')}</div>
+   <label class="lbl">選擇${isV?(it.unit==='hour'?'租借小時':'租借時段'):'場次時段'}</label>${slotUI}
+   ${isV?'':`<label class="lbl">報名人數</label><div class="step"><button data-a="qty" data-v="-1" aria-label="減少">−</button><b>${sel.qty}</b><button data-a="qty" data-v="1" aria-label="增加" ${sel.qty>=max?'disabled':''}>＋</button></div>`}
+  </div><div class="sfoot"><div class="row"><div class="grow"><div class="small muted">小計（${qty} ${u}）</div><div class="p-m" style="text-align:start">${money(P.m*qty)}</div></div>
+   <button class="btn" data-a="checkout" ${qty<1?'disabled':''}>前往結帳</button></div></div>`;
+}
+function calc(it){const P=prices(it),q=it.cat==='venue'?sel.slots.length:sel.qty;const o=P.o*q,p=P.p*q,m=P.m*q;return{q,o,p,m,pts:Math.floor(m/10)}}
+function sCheckout(){
+  const it=S.items.find(i=>i.id===sel.id),c=calc(it),L=myLv(),A=lvInfo(S.points+c.pts),u=unitName(it);
+  const slots=it.cat==='venue'?it.times.filter(t=>sel.slots.includes(t)):sel.slots;
+  return head('確認結帳')+`<div class="sbody">
+   <div class="row" style="align-items:flex-start"><div class="thumb">${cov(it.cover)}</div><div class="grow"><b>${esc(it.title)}</b><div class="small muted">${dlabel(sel.date)}・${esc(slots.join('、'))}・${c.q} ${u}</div></div></div>
+   <label class="lbl">價格明細</label><div class="sum">
+    <div class="r"><span>原價（${money(it.price)} × ${c.q}）</span><span>${money(c.o)}</span></div>
+    <div class="r"><span>平台優惠</span><span class="disc">−${money(c.o-c.p)}</span></div>
+    <div class="r"><span class="muted">平台優惠價小計</span><span>${money(c.p)}</span></div>
+    <div class="r"><span>${L.tier.n} Lv.${L.lv} 等級折上折 ${L.tier.dz}</span><span class="disc">−${money(c.p-c.m)}</span></div>
+    <div class="r t"><span>應付金額</span><span>${money(c.m)}</span></div></div>
+   <div class="note">本次可獲得 <b>+${num(c.pts)}</b> 點探索值（${num(S.points)} → ${num(S.points+c.pts)}）${A.lv>L.lv?`<br>付款後將升級至 <b>${A.tier.n} Lv.${A.lv}</b>${A.t>L.t?`，之後享 <b>${A.tier.dz}</b> 優惠！`:''}`:L.lv<30?`<br>付款後距 Lv.${A.lv+1} 還差 ${num(A.toNext)} 點`:''}</div>
+   <label class="lbl">付款方式（模擬）</label><div class="chips">${['信用卡','行動支付','超商代碼'].map(p=>`<button data-a="pay" data-v="${p}" class="${sel.pay===p?'on':''}">${p}</button>`).join('')}</div>
+   <p class="small muted">此為示範流程，不會產生真實扣款。</p>
+  </div><div class="sfoot"><div class="grid2"><button class="btn line" data-a="back">返回修改</button><button class="btn" data-a="pay-go">確認付款 ${money(c.m)}</button></div></div>`;
+}
+function doPay(){
+  const it=S.items.find(i=>i.id===sel.id),c=calc(it),before=myLv();
+  const slots=it.cat==='venue'?it.times.filter(t=>sel.slots.includes(t)):sel.slots;
+  const b={id:uid('b'),code:code(),itemId:it.id,buyer:ME,date:sel.date,slots,qty:c.q,total:c.m,points:c.pts,status:'待使用',at:stamp()};
+  S.bookings.push(b);S.points+=c.pts;
+  S.log.unshift({at:b.at,d:c.pts,t:`${it.title.split('｜')[0]} ${it.cat==='venue'?'租借 '+c.q+' '+unitName(it):'×'+c.q}・消費 ${money(c.m)}`});
+  save();const after=myLv();
+  if(after.lv>before.lv)openSheet(()=>sLevelUp(before,after,b.id));else openSheet(()=>sTicket(b.id,true));
+  render();
+}
+function sLevelUp(b,a,bid){
+  const tierUp=a.t>b.t;confetti();
+  return `<div class="lvup"><div class="badge">${TIC[a.t]}</div><div class="small muted">${tierUp?'晉升新階級！':'等級提升！'}</div>
+   <h2>${a.tier.n} Lv.${a.lv}</h2><p>Lv.${b.lv} → Lv.${a.lv}${tierUp?`<br>從「${b.tier.n}」晉升為「${a.tier.n}」，平台優惠價再享 <b class="disc">${a.tier.dz}</b>`:`<br>繼續累積，${a.nextTier?`距「${a.nextTier.n}」還差 ${num(a.toTier)} 點`:'再升級享更多驚喜'}`}</p></div>
+   <div class="sbody"><button class="btn block" data-a="ticket" data-v="${bid}">查看我的 QR Code 票券</button></div>`;
+}
+function qrHTML(t){
+  try{if(typeof qrcode==='function'){const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:5,margin:2,scalable:true})}}catch(e){}
+  return `<div style="color:#3D405B;font-weight:900;font-size:22px;padding:60px 0">${esc(t)}</div>`;
+}
+function sTicket(id,fresh){
+  const b=S.bookings.find(x=>x.id===id),it=S.items.find(i=>i.id===b.itemId)||{title:'已下架項目',cat:'course',loc:''},used=b.status==='已核銷';
+  return head(fresh?'付款成功':(it.cat==='venue'?'場地租借憑證':'課程報名憑證'))+`<div class="sbody" style="text-align:center">
+   ${fresh?'<p style="margin-top:0"><b class="disc">已完成付款，票券已存入「我的票券」</b></p>':''}
+   <div class="ptitle">${esc(it.title)}</div><div class="small muted">${dlabel(b.date)}・${esc(b.slots.join('、'))}</div>
+   <div class="qr" style="${used?'opacity:.35':''}">${qrHTML(b.code+'|'+b.itemId+'|'+b.date)}</div>
+   <div style="font-size:22px;font-weight:900;letter-spacing:.08em">${esc(b.code)}</div>
+   <div style="margin:6px 0 12px"><span class="st ${used?'used':'ok'}">${esc(b.status)}</span></div>
+   <div class="sum" style="text-align:start"><div class="r"><span class="muted">地點</span><span>${esc(it.loc)}</span></div>
+    <div class="r"><span class="muted">${it.cat==='venue'?'租借':'人數'}</span><span>${b.qty} ${unitName(it)}</span></div>
+    <div class="r"><span class="muted">實付金額</span><span>${money(b.total)}</span></div>
+    ${b.points?`<div class="r"><span class="muted">獲得探索值</span><span class="disc">+${num(b.points)}</span></div>`:''}
+    <div class="r"><span class="muted">購買時間</span><span>${esc(b.at)}</span></div></div>
+   <p class="small muted">到場時出示 QR Code 或核銷碼，由開課者／場地主核銷。</p>
+  </div><div class="sfoot">${used?'<button class="btn line block" data-a="close">關閉</button>':`<div class="grid2"><button class="btn line" data-a="redeem" data-v="${b.id}">模擬現場核銷</button><button class="btn" data-a="gotk">前往我的票券</button></div>`}</div>`;
+}
+
+/* ---------- publish ---------- */
+function newDraft(kind){return{id:null,kind:kind||'course',cat:'course',title:'',cover:'svg:pottery',loc:'',cap:10,price:'',promo:'',days:[6],times:kind==='venue'?['10:00–13:00','14:00–17:00']:['14:00–16:00'],unit:'slot',equip:[],desc:'',newTime:'',err:{}}}
+function sPublish(){
+  const d=draft,isV=d.kind==='venue',e=d.err;
+  const keys=isV?['window','kitchen','roof','plant']:['pottery','coffee','night','dye','plant'];
+  const upl=d.cover.startsWith('data:');
+  return head(d.id?'修改並重新送出':'我要上架')+`<div class="sbody">
+   <div class="seg" style="padding-top:0">${[['course','課程／活動'],['venue','場地空間']].map(([k,n])=>`<button class="${d.kind===k?'on':''}" data-a="pkind" data-v="${k}" ${d.id?'disabled':''}>${n}</button>`).join('')}</div>
+   ${isV?'':`<label class="lbl">類別</label><div class="chips">${[['course','實體課程'],['event','主題活動']].map(([k,n])=>`<button class="${d.cat===k?'on':''}" data-a="pcat" data-v="${k}">${n}</button>`).join('')}</div>`}
+   <label class="lbl" for="f-title">標題</label><input type="text" id="f-title" data-f="title" maxlength="40" value="${esc(d.title)}" placeholder="${isV?'例：巷口的光影攝影棚':'例：週日早晨的麵包烘焙課'}">${e.title?`<div class="err">${e.title}</div>`:''}
+   <label class="lbl">封面圖</label><div class="covers">${keys.map(k=>`<button class="${d.cover==='svg:'+k?'on':''}" data-a="pcover" data-v="svg:${k}" aria-label="封面 ${k}">${coverSVG(k)}</button>`).join('')}
+    <button type="button" class="${upl?'on':''} upl" data-a="upload">${upl?`<img src="${esc(d.cover)}" alt="">`:'上傳圖片'}</button></div>
+    <input type="file" id="f-file" accept="image/*" hidden>
+   <label class="lbl" for="f-loc">地點</label><input type="text" id="f-loc" data-f="loc" maxlength="40" value="${esc(d.loc)}" placeholder="例：河岸老街 5 號">${e.loc?`<div class="err">${e.loc}</div>`:''}
+   <div class="grid2"><div><label class="lbl" for="f-cap">${isV?'容納人數':'人數上限'}</label><input type="number" id="f-cap" data-f="cap" min="1" inputmode="numeric" value="${esc(d.cap)}"></div>
+    ${isV?`<div><label class="lbl">計價單位</label><div class="chips">${[['hour','每小時'],['slot','每時段']].map(([k,n])=>`<button class="${d.unit===k?'on':''}" data-a="punit" data-v="${k}">${n}</button>`).join('')}</div></div>`:'<div></div>'}</div>
+   ${e.cap?`<div class="err">${e.cap}</div>`:''}
+   <div class="grid2"><div><label class="lbl" for="f-price">原價${isV?'（/'+(d.unit==='hour'?'小時':'時段')+'）':''}</label><input type="number" id="f-price" data-f="price" min="1" inputmode="numeric" value="${esc(d.price)}" placeholder="NT$"></div>
+    <div><label class="lbl" for="f-promo">平台優惠價</label><input type="number" id="f-promo" data-f="promo" min="1" inputmode="numeric" value="${esc(d.promo)}" placeholder="NT$"></div></div>
+   ${e.price?`<div class="err">${e.price}</div>`:''}
+   <div class="note" id="f-prev">${pricePreview()}</div>
+   <label class="lbl">每週開放日</label><div class="chips">${[1,2,3,4,5,6,0].map(w=>`<button class="${d.days.includes(w)?'on':''}" data-a="pday" data-v="${w}" aria-pressed="${d.days.includes(w)}">週${WD[w]}</button>`).join('')}</div>${e.days?`<div class="err">${e.days}</div>`:''}
+   <label class="lbl" for="f-time">${isV&&d.unit==='hour'?'可租借起始時間':'時段'}</label>
+   <div class="chips" style="margin-bottom:8px">${d.times.map((t,i)=>`<button class="on" data-a="ptdel" data-v="${i}" aria-label="移除 ${esc(t)}">${esc(t)} ×</button>`).join('')}</div>
+   <div class="row"><input type="text" id="f-time" data-f="newTime" class="grow" value="${esc(d.newTime)}" placeholder="${isV&&d.unit==='hour'?'例：10:00':'例：10:00–12:00'}"><button class="btn dark sm" data-a="ptadd" style="min-height:48px">加入</button></div>${e.times?`<div class="err">${e.times}</div>`:''}
+   ${isV?`<label class="lbl">設備標籤</label><div class="chips">${EQUIP.map(q=>`<button class="${d.equip.includes(q)?'on':''}" data-a="pequip" data-v="${q}">${q}</button>`).join('')}</div>`:''}
+   <label class="lbl" for="f-desc">介紹</label><textarea id="f-desc" data-f="desc" maxlength="300" placeholder="介紹內容、適合對象、注意事項">${esc(d.desc)}</textarea>
+  </div><div class="sfoot"><button class="btn block" data-a="psubmit">送出審核</button><div class="small muted" style="text-align:center;margin-top:6px">送出後狀態為「審核中（待退休城邦審核）」</div></div>`;
+}
+function pricePreview(){
+  const p=+draft.promo;if(!p)return '填入平台優惠價後，會顯示各等級會員看到的折上折價格。';
+  return '會員實付：'+TIERS.map(t=>`${t.n} ${money(Math.round(p*t.d))}`).join('・');
+}
+function submitDraft(){
+  const d=draft,e={};
+  if(!d.title.trim())e.title='請填寫標題';
+  if(!d.loc.trim())e.loc='請填寫地點';
+  if(!(+d.cap>=1))e.cap='人數需至少 1 人';
+  if(!(+d.price>0)||!(+d.promo>0))e.price='請填寫原價與平台優惠價';else if(+d.promo>+d.price)e.price='平台優惠價不可高於原價';
+  if(!d.days.length)e.days='請至少選擇一天';
+  if(!d.times.length)e.times='請至少加入一個時段';
+  d.err=e;if(Object.keys(e).length){renderSheet();toast('還有欄位需要補齊');return}
+  const isV=d.kind==='venue';
+  const it={id:d.id||uid('i'),cat:isV?'venue':d.cat,title:d.title.trim(),cover:d.cover,loc:d.loc.trim(),cap:+d.cap,price:+d.price,promo:+d.promo,days:d.days.slice(),times:d.times.slice(),owner:ME,status:'pending',desc:d.desc.trim(),submittedAt:stamp()};
+  if(isV){it.unit=d.unit;it.equip=d.equip.slice()}
+  const i=S.items.findIndex(x=>x.id===it.id);if(i>=0)S.items[i]=it;else S.items.push(it);
+  save();closeSheet();tab='center';render();toast('已送出，狀態：審核中（待退休城邦審核）');
+}
+function sReject(){
+  const it=S.items.find(i=>i.id===rej.id);
+  const pre=['封面圖不清楚或與內容不符','價格資訊有誤，請再確認','時段或地點資訊不完整','介紹內容過於簡略'];
+  return head('退回並填寫修改原因')+`<div class="sbody"><b>${esc(it.title)}</b><div class="small muted">發布會員：${esc(S.users[it.owner])}</div>
+   <label class="lbl">常用原因</label><div class="chips">${pre.map(p=>`<button data-a="rpre" data-v="${p}">${p}</button>`).join('')}</div>
+   <label class="lbl" for="r-text">修改原因（會顯示給發布會員）</label><textarea id="r-text" data-r="1" placeholder="請具體說明需要修改的地方">${esc(rej.text)}</textarea>${rej.err?`<div class="err">${rej.err}</div>`:''}
+  </div><div class="sfoot"><button class="btn block dark" data-a="rgo">確認退回</button></div>`;
+}
+
+/* ---------- actions ---------- */
+const A={
+ close:closeSheet,
+ tab:v=>{tab=v;render();scrollTo(0,0)},
+ cat:v=>{homeCat=v;render()},
+ tk:v=>{tkTab=v;render()},
+ admtab:v=>{admTab=v;render()},
+ login:()=>{const n=($('#nick').value||'').trim();if(!n){toast('請輸入暱稱');return}S.users[ME]=n.slice(0,12);S.logged=true;save();render();toast('歡迎回到小城，'+S.users[ME])},
+ logout:()=>{S.logged=false;S.admin=false;save();render()},
+ reset:()=>openSheet(()=>head('重置示範資料')+`<div class="sbody"><p>將清除所有購買、上架與審核紀錄，恢復成初始的 4 堂課程活動、3 個場地與 1 筆待審核項目。</p></div><div class="sfoot"><div class="grid2"><button class="btn line" data-a="close">取消</button><button class="btn dark" data-a="reset-go">確認重置</button></div></div>`),
+ 'reset-go':()=>{S=seed();S.logged=true;save();closeSheet();tab='home';homeCat='all';render();toast('已重置示範資料')},
+ admin:()=>{S.admin=!S.admin;save();admTab='pending';render();scrollTo(0,0);toast(S.admin?'已切換為退休城邦管理員視角':'已返回一般會員視角')},
+ detail:v=>{sel={id:v,date:null,slots:[],qty:1,pay:'信用卡'};openSheet(sDetail)},
+ date:v=>{sel.date=v;sel.slots=[];sel.qty=1;renderSheet()},
+ cslot:v=>{sel.slots=[v];const it=S.items.find(i=>i.id===sel.id);sel.qty=Math.min(sel.qty,remaining(it,sel.date,v));renderSheet()},
+ vslot:v=>{sel.slots=sel.slots.includes(v)?sel.slots.filter(s=>s!==v):[...sel.slots,v];renderSheet()},
+ qty:v=>{const it=S.items.find(i=>i.id===sel.id),max=sel.slots[0]?remaining(it,sel.date,sel.slots[0]):it.cap;sel.qty=Math.max(1,Math.min(max,sel.qty+ +v));renderSheet()},
+ checkout:()=>{if(!sel.slots.length){toast('請先選擇時段');return}sheetFn=sCheckout;renderSheet();$('#sheet').scrollTop=0},
+ back:()=>{sheetFn=sDetail;renderSheet()},
+ pay:v=>{sel.pay=v;renderSheet()},
+ 'pay-go':doPay,
+ ticket:v=>openSheet(()=>sTicket(v,false)),
+ gotk:()=>{closeSheet();tab='tickets';const b=S.bookings[S.bookings.length-1];tkTab=(S.items.find(i=>i.id===b.itemId)||{}).cat==='venue'?'venue':'course';render();scrollTo(0,0)},
+ redeem:v=>{const b=S.bookings.find(x=>x.id===v);b.status='已核銷';b.usedAt=stamp();save();render();if(sheetFn)renderSheet();toast('核銷成功：'+b.code)},
+ publish:()=>{draft=newDraft('course');openSheet(sPublish)},
+ edit:v=>{const it=S.items.find(i=>i.id===v);draft={...newDraft(it.cat==='venue'?'venue':'course'),...JSON.parse(JSON.stringify(it)),kind:it.cat==='venue'?'venue':'course',equip:it.equip||[],unit:it.unit||'slot',newTime:'',err:{}};if(it.cat!=='venue')draft.cat=it.cat;openSheet(sPublish)},
+ pkind:v=>{const keep={title:draft.title,loc:draft.loc,desc:draft.desc};draft={...newDraft(v),...keep};draft.cover=v==='venue'?'svg:window':'svg:pottery';renderSheet()},
+ pcat:v=>{draft.cat=v;renderSheet()},
+ pcover:v=>{draft.cover=v;renderSheet()},
+ upload:()=>$('#f-file').click(),
+ punit:v=>{draft.unit=v;renderSheet()},
+ pday:v=>{v=+v;draft.days=draft.days.includes(v)?draft.days.filter(x=>x!==v):[...draft.days,v];renderSheet()},
+ ptdel:v=>{draft.times.splice(+v,1);renderSheet()},
+ ptadd:()=>{const t=draft.newTime.trim();if(!t)return;if(!draft.times.includes(t))draft.times.push(t);draft.newTime='';draft.err.times='';renderSheet()},
+ pequip:v=>{draft.equip=draft.equip.includes(v)?draft.equip.filter(x=>x!==v):[...draft.equip,v];renderSheet()},
+ psubmit:submitDraft,
+ approve:v=>{const it=S.items.find(i=>i.id===v);it.status='live';it.reviewedAt=stamp();it.reason='';save();render();toast('已通過，「'+it.title+'」已上架到探索首頁')},
+ reject:v=>{rej={id:v,text:'',err:''};openSheet(sReject)},
+ rpre:v=>{rej.text=rej.text?rej.text+'；'+v:v;renderSheet()},
+ rgo:()=>{if(!rej.text.trim()){rej.err='請填寫退回原因，讓會員知道如何修改';renderSheet();return}const it=S.items.find(i=>i.id===rej.id);it.status='rejected';it.reason=rej.text.trim();it.reviewedAt=stamp();save();closeSheet();render();toast('已退回，會員會在「我的上架管理」看到原因')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;e.preventDefault();const f=A[b.dataset.a];if(f)f(b.dataset.v,b)});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetFn)closeSheet();if(e.key==='Enter'&&e.target.id==='nick')A.login();if(e.key==='Enter'&&e.target.id==='f-time'){e.preventDefault();A.ptadd()}});
+document.addEventListener('input',e=>{
+  const f=e.target.dataset.f;if(f&&draft){draft[f]=e.target.value;if(f==='promo'){const p=$('#f-prev');if(p)p.innerHTML=pricePreview()}}
+  if(e.target.dataset.r&&rej)rej.text=e.target.value;
+});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='f-file'||!e.target.files[0])return;
+  const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const w=Math.min(720,img.width),h=Math.round(img.height*w/img.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);draft.cover=c.toDataURL('image/jpeg',.78);renderSheet()};img.onerror=()=>toast('無法讀取這張圖片');img.src=fr.result};fr.readAsDataURL(e.target.files[0]);
+});
+render();
+}
+</script>
+</body>
+</html>
